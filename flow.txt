@@ -1,0 +1,32 @@
+Correct flow (clean + realistic)
+
+Buyer starts lease
+
+Pays ETH → escrow
+
+NFT transferred to buyer
+
+Lease timer starts
+
+Before giving SSH key
+
+Ask buyer to approve escrow
+
+nft.approve(escrowAddress, nftID)
+// OR (better)
+nft.setApprovalForAll(escrowAddress, true)
+
+
+Wallet popup (MetaMask) → user signs ✅
+
+Only after approval
+
+Backend verifies approval on-chain
+
+Then provide SSH key / VM access
+
+After lease ends
+
+Escrow can pull NFT back using transferFrom
+
+Release payment to seller
