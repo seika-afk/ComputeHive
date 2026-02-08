@@ -6,12 +6,9 @@ const { ethers } = hre;
 
 const tokens = (n) => ethers.utils.parseEther(n.toString());
 
-
-
-//just the same function from the test 
-async function uploadJSON(new_metadata) {
+async function uploadJSON(new_metadata, index = 0) {
     let metadata = {};
-    const filePath = './metadata.json';
+    const filePath = `./metadata_${index}.json`;
     
     if (fs.existsSync(filePath)) {
         metadata = JSON.parse(fs.readFileSync(filePath, 'utf8'));
@@ -19,14 +16,12 @@ async function uploadJSON(new_metadata) {
     
     metadata.name = new_metadata.name;
     metadata.description = new_metadata.description;
-    metadata.duration= new_metadata.duration;
-    metadata.ram=new_metadata.ram;
+    metadata.duration = new_metadata.duration;
+    metadata.ram = new_metadata.ram;
 
     const data = JSON.stringify({
         pinataContent: metadata,
-        pinataMetadata: {
-            name: 'metadata.json'
-        }
+        pinataMetadata: { name: `metadata_${index}.json` }
     });
     
     const config = {
@@ -36,7 +31,7 @@ async function uploadJSON(new_metadata) {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${process.env.PINATA_JWT}`
         },
-        data: data
+        data
     };
 
     const res = await axios(config);
@@ -48,51 +43,46 @@ async function main() {
     const computePower = await ethers.getContractFactory('Compute_Power');
     const comp = await computePower.deploy();
     await comp.deployed();
-    
-    // Mint NFT
-    console.log("Minting NFT...");
 
-
-let meta_data={
-
-	"name":"vyomPC",
-	"description":"A good spec'd pc",
-	"duration":60,
-	"ram":"3gb"
-}
-    const link = uploadJSON(meta_data)
-
-		//"ipfs://QmfEswtHxxTwyfPjnmP1DorFZZUPPHUEMwNpXZ2DDHCZRN";
-    const tx = await comp.connect(doraemon).mint(link);
-    await tx.wait();
-    
     const Escrow = await ethers.getContractFactory('ComputeEscrow');
-    const escrow = await Escrow.deploy(
-        comp.address,
-        doraemon.address
-    );
+    const escrow = await Escrow.deploy(comp.address, doraemon.address);
     await escrow.deployed();
-    
-    // Approve escrow
-    let transaction = await comp.connect(doraemon).approve(escrow.address, 1);
-    await transaction.wait();
-    
-    // List NFT
-    console.log("Listing NFT on escrow...");
-    transaction = await escrow.connect(doraemon).list(1, tokens(10));
-    await transaction.wait();
-    console.log("NFT listed for 10 ETH");
-    
-console.log("LISTING THE ADDRESSES FOR THE DEBUGGING LATER AHHHH")
+
+    console.log("Compute_Power deployed to:", comp.address);
+    console.log("ComputeEscrow deployed to:", escrow.address);
+
+    const nftSpecs = [
+        { name: "gaganPC_1", description: "A good spec'd PC", duration: 60, ram: "8GB", price: 5 },
+        { name: "vyomPC_1", description: "High-end workstation", duration: 45, ram: "16GB", price: 10 }
+    ];
+
+    for (let i = 0; i < nftSpecs.length; i++) {
+        const meta = nftSpecs[i];
+        const link = await uploadJSON(meta, i + 1);
+        const tx = await comp.connect(doraemon).mint(link);
+        await tx.wait();
+
+        const tokenId = i + 1;
+        await comp.connect(doraemon).approve(escrow.address, tokenId);
+
+        await escrow.connect(doraemon).list(
+            tokenId,
+            tokens(meta.price),
+            meta.ram,
+            meta.name,
+            meta.description
+        );
+
+        console.log(`NFT #${tokenId} minted, approved, and listed for ${meta.price} ETH`);
+    }
 
     console.log("\n=== Deployment Complete ===");
-    console.log("Compute_Power:", comp.address);
-    console.log("ComputeEscrow:", escrow.address);
-	 console.log("Doraemon :", doraemon.address)
-	 console.log("nobita:", nobita.address)
+    console.log("Doraemon:", doraemon.address);
+    console.log("Nobita:", nobita.address);
 }
 
 main().catch((error) => {
     console.error(error);
     process.exitCode = 1;
 });
+
