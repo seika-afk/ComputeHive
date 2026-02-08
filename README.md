@@ -1,4 +1,4 @@
-# Real Estate NFT DApp
+# ComputeHive : Decentralized GPU/CPU/Processing power renting plaform
 
 ## Technology Stack & Tools
 
@@ -28,4 +28,5 @@ In a separate terminal execute:
 `$ npx hardhat run ./scripts/deploy.js --network localhost`
 
 ### 7. Start frontend
-`$ npm run start`
+a. Git clone its repo from 'https://github.com/seika-afk/ComputeHive-UI'
+b. `npm run start`
